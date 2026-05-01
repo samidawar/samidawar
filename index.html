@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ForestMeasure</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4CAF50">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Splash Screen -->
+    <div id="splash-screen" class="splash-screen">
+        <div class="splash-content">
+            <h1>Forest Trees Measurer</h1>
+            <p class="tagline">Field Hypsometer & Dendrometer</p>
+            <div class="splash-institutions">
+                University of Haripur &middot; NCGSA
+            </div>
+            <div class="version">Version 2.0</div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Camera Viewport -->
+    <video id="camera-stream" autoplay playsinline muted></video>
+
+    <!-- Crosshair -->
+    <div class="crosshair">
+        <div class="horizontal-line"></div>
+        <div class="vertical-line"></div>
+        <div class="center-dot"></div>
+    </div>
+
+    <!-- Main UI Overlay -->
+    <div class="ui-overlay">
+
+        <!-- Header / Setup Panel -->
+        <header class="glass-panel top-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; gap: 0.5rem;">
+                <img src="the university of haripur.png" alt="UoH" style="height: 60px; width: 60px; object-fit: contain; border-radius: 50%;">
+                <h2 style="font-size: 1rem; margin: 0; color: var(--primary); text-align: center; flex: 1; font-weight: 700; line-height: 1.2;">Forest Trees Measurer</h2>
+                <div style="display: flex; align-items: center; gap: 0.3rem;">
+                    <button id="btn-about" class="icon-btn-small" style="background: none; border: none; color: white; cursor: pointer; font-size: 1.2rem; padding: 0;">&#8505;</button>
+                    <img src="NCGSA-logo-HD-white-01-3-300x80.png" alt="NCGSA" style="height: 45px; width: auto; object-fit: contain;">
+                </div>
+            </div>
+            
+            <!-- Step Indicator -->
+            <div class="step-indicator">
+                <div class="step active" id="step-1">1. Dist</div>
+                <div class="step" id="step-2">2. Base</div>
+                <div class="step" id="step-3">3. Top</div>
+                <div class="step" id="step-4">4. Save</div>
+            </div>
+
+            <div class="setup-group">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+                    <label for="species-input" style="margin-bottom:0;">Species <small>(Optional)</small></label>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span id="dbh-cal-status" style="font-size: 0.7rem; color: var(--danger); font-weight: bold;">&#10007; Uncalibrated</span>
+                        <button id="btn-calibrate-mode" style="background: none; border: none; color: var(--accent); font-size: 0.75rem; cursor: pointer; text-decoration: underline; font-weight: 600;">Calibrate DBH</button>
+                    </div>
+                </div>
+                <input type="text" id="species-input" placeholder="e.g. Oak, Pine" value="">
+            </div>
+
+            <div class="setup-group">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+                    <label for="distance-input" style="margin-bottom:0;">Distance (m)</label>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <label for="auto-distance-checkbox" style="font-size: 0.75rem; margin-bottom:0; cursor: pointer; color: var(--accent); font-weight: 600; text-transform: uppercase;">Auto</label>
+                        <input type="checkbox" id="auto-distance-checkbox" style="width: 1rem; height: 1rem; cursor: pointer; accent-color: var(--primary);">
+                    </div>
+                </div>
+                <input type="number" id="distance-input" placeholder="Distance" value="" step="0.1" inputmode="decimal">
+            </div>
+
+            <div class="setup-group" id="phone-height-group" style="display: none; animation: slideDown 0.3s ease-out;">
+                <label for="phone-height-input">Phone Height (m)</label>
+                <input type="number" id="phone-height-input" placeholder="e.g. 1.6" value="1.6" step="0.1" inputmode="decimal">
+            </div>
+        </header>
+
+        <!-- Live Angle Display -->
+        <div class="live-angle-display glass-panel">
+            <span class="label">PITCH</span>
+            <span class="angle-value" id="current-pitch">0.0&deg;</span>
+            <!-- Permission button needed for iOS 13+ -->
+            <button id="request-sensor-btn" class="hidden">Enable Sensors</button>
+        </div>
+
+        <!-- Action Controls -->
+        <div class="action-controls">
+
+            <div class="capture-buttons">
+                <button id="btn-base" class="capture-btn base-btn glass-panel">
+                    <span class="icon">&#8595;</span>
+                    <span class="label">Base</span>
+                    <span class="val" id="val-base">--</span>
+                </button>
+
+                <button id="btn-top" class="capture-btn top-btn glass-panel">
+                    <span class="icon">&#8593;</span>
+                    <span class="label">Top</span>
+                    <span class="val" id="val-top">--</span>
+                </button>
+            </div>
+
+            <!-- Result Display -->
+            <div class="result-panel glass-panel" style="flex-direction: column; align-items: stretch; gap: 1rem;">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div class="result-label">HEIGHT</div>
+                    <div class="result-value" id="result-height">-- m</div>
+                </div>
+
+                <div class="setup-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+                        <label for="dbh-input" style="margin-bottom:0;">DBH (cm) <small>(Optional)</small></label>
+                        <button id="btn-measure-dbh" style="background: var(--primary); border: none; color: white; padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.7rem; font-weight: 600; cursor: pointer; text-transform: uppercase;">Optical Measure</button>
+                    </div>
+                    <input type="number" id="dbh-input" placeholder="Enter DBH" step="0.1" inputmode="decimal">
+                </div>
+
+                <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                    <button id="btn-new-tree" class="secondary-btn" style="flex: 1;">New Tree</button>
+                    <button id="btn-clear-all" class="secondary-btn" style="flex: 1; background: rgba(244, 67, 54, 0.2); border-color: rgba(244, 67, 54, 0.4); color: #ff8a80;">Clear All</button>
+                </div>
+                
+                <button id="btn-save" class="primary-btn" disabled>Save Record</button>
+            </div>
+
+        </div>
+        
+        <!-- Main Info Footer -->
+        <div style="font-size: 0.65rem; color: rgba(255,255,255,0.7); text-align: center; line-height: 1.3; padding: 0.5rem; background: rgba(0,0,0,0.4); border-radius: 8px; margin-top: auto; flex-shrink: 0;">
+            <strong>Forest Trees Measurer</strong><br>
+            Developed based on research by Dr. Sami Ullah (Dr.rer.nat.), Associate Professor of Digital Forestry and Chairman, Department of Forestry and Wildlife Management, The University of Haripur, Khyber Pakhtunkhwa, Pakistan.<br><br>
+            Dr. Sami Ullah also serves as Co-Principal Investigator (Co-PI) in the Forest Resource Assessment Section, G-SAB Lab, National Center of GIS and Space Application (NCGSA).<br>
+            &#128231; samidawar@gmail.com
+        </div>
+
+    </div>
+
+    <!-- Saved Records Modal/Sheet -->
+    <div class="records-sheet glass-panel" id="records-sheet">
+        <div class="sheet-header">
+            <h3>Saved Records (<span id="record-count">0</span>)</h3>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <button id="btn-export-csv" class="secondary-btn" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;">Export CSV</button>
+                <button id="btn-toggle-records" class="icon-btn" style="top: auto; right: auto; position: static;">&#9776;</button>
+            </div>
+        </div>
+        
+        <div class="records-summary" id="records-summary" style="display: flex; justify-content: space-between; font-size: 0.75rem; background: rgba(255,255,255,0.1); padding: 0.5rem; border-radius: 8px; margin-bottom: 0.8rem; display: none;">
+            <div>Mean H: <span id="summary-h">0</span>m</div>
+            <div>Mean DBH: <span id="summary-dbh">0</span>cm</div>
+            <div>Total BA: <span id="summary-ba">0</span>m&sup2;</div>
+        </div>
+
+        <div class="records-list" id="records-list">
+            <!-- Records populated via JS -->
+            <p class="empty-state">No records yet.</p>
+        </div>
+        <div class="records-footer" style="text-align: center; font-size: 0.7rem; color: var(--text-dim); padding-top: 1rem; border-top: 1px solid var(--glass-border); margin-top: auto;">
+            University of Haripur &middot; NCGSA
+        </div>
+    </div>
+
+    <!-- DBH Optical Measurement Overlay -->
+    <div class="dbh-overlay hidden" id="dbh-overlay">
+        <div class="dbh-header glass-panel" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 id="dbh-overlay-title" style="margin: 0;">Measure DBH</h3>
+            <button id="btn-close-dbh" class="icon-btn" style="position: static; top: auto; right: auto; width: 35px; height: 35px; font-size: 1.5rem; line-height: 1;">&times;</button>
+        </div>
+
+        <div class="dbh-calipers-container" id="dbh-calipers-container">
+            <div class="center-target"></div>
+            <!-- Caliper lines -->
+            <div class="caliper-box" id="caliper-box">
+                <div class="caliper-line left-caliper"></div>
+                <div class="caliper-line right-caliper"></div>
+            </div>
+        </div>
+
+        <div class="dbh-controls glass-panel">
+            <!-- Calibration fields -->
+            <div id="calibration-inputs" class="setup-group hidden" style="margin-bottom: 1rem;">
+                <div class="dual-input" style="display: flex; gap: 1rem;">
+                    <div class="input-half">
+                        <label>Ref Dist (m)</label>
+                        <input type="number" id="ref-dist-input" value="10" step="0.1">
+                    </div>
+                    <div class="input-half">
+                        <label>Ref DBH (cm)</label>
+                        <input type="number" id="ref-dbh-input" value="50" step="0.1">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Result field -->
+            <div id="measure-result-display" class="hidden" style="text-align: center; margin-bottom: 1rem;">
+                <div style="font-size: 0.8rem; color: var(--text-dim); text-transform: uppercase; font-weight: 600;">Calculated DBH</div>
+                <div id="live-dbh-value" style="font-size: 2.5rem; font-weight: bold; color: var(--accent); text-shadow: 0 0 10px rgba(255, 193, 7, 0.5);">-- cm</div>
+            </div>
+
+            <!-- Slider -->
+            <input type="range" id="caliper-slider" min="10" max="1000" value="100" class="caliper-slider">
+            <div style="text-align: center; margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-dim);">Adjust slider to frame the tree trunk</div>
+
+            <button id="btn-save-dbh" class="primary-btn" style="width: 100%; margin-top: 1rem;">Save</button>
+        </div>
+    </div>
+
+    <!-- About Modal -->
+    <div id="about-modal" class="modal-overlay hidden">
+        <div class="modal-content glass-panel" style="position: relative; width: 90%; max-width: 400px; margin: auto; top: 20%;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 style="margin: 0; color: var(--primary);">Forest Trees Measurer</h3>
+                <button id="btn-close-about" class="icon-btn-small" style="background: none; border: none; color: white; font-size: 1.5rem; line-height: 1; cursor: pointer;">&times;</button>
+            </div>
+            <div style="font-size: 0.85rem; line-height: 1.5; color: var(--text-main);">
+                <p>Developed based on research by <strong>Dr. Sami Ullah (Dr.rer.nat.)</strong>, Associate Professor of Digital Forestry and Chairman, Department of Forestry and Wildlife Management, The University of Haripur, Khyber Pakhtunkhwa, Pakistan.</p>
+                <br>
+                <p>Dr. Sami Ullah also serves as Co-Principal Investigator (Co-PI) in the Forest Resource Assessment Section, G-SAB Lab, National Center of GIS and Space Application (NCGSA).</p>
+                <br>
+                <p>&#128231; samidawar@gmail.com</p>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="photo-canvas" style="display: none;"></canvas>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
